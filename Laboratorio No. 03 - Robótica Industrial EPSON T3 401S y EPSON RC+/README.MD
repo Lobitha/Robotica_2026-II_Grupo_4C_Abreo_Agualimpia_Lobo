@@ -1,1 +1,294 @@
 
+# Práctica de Laboratorio No. 03: Programación y Control de Manipulador SCARA EPSON T3-401S
+
+- **Asignatura:** Robótica Industrial (2026-II)
+- **Ubicación:** Laboratorio de Sistemas Inteligentes Robotizados (LabSIR — Universidad Nacional de Colombia)
+- **Equipo de Trabajo:** Grupo 4C
+- **Integrantes:**
+  - Sharon M. Lobo V.
+  - Cristian E. Agualimpia T.
+  - Fabian S. Abreo
+
+---
+
+## 1. Planteamiento de la Celda Robótica y Estrategia de Control
+
+En esta experiencia se diseñó, simuló e implementó una celda de manipulación de precisión empleando un robot industrial **SCARA EPSON T3-401S** dotado con un efector final neumático de succión por vacío. El objetivo operativo consiste en ejecutar una rutina de *Pick & Place* sobre una cubeta estándar de 30 cavidades ($5 \times 6$, con paso entre centros de $50\text{ mm}$), trasladando de forma alternada **dos huevos (Huevo A y Huevo B)** mediante **saltos de caballo de ajedrez** ($\Delta\text{fila} = \pm 2, \Delta\text{col} = \pm 1$ o viceversa) hasta recorrer la totalidad de las celdas sin repeticiones ni colisiones.
+
+### Operación en LabSIR sin Consola Portátil (*Teach Pendant*)
+Debido a la configuración de la estación en el laboratorio, el manipulador opera sin consola portátil física (*Teach Pendant*). Dado que el controlador viene integrado en la propia base del robot, toda la gestión de seguridad, desplazamientos manuales, calibración y ejecución se centraliza mediante:
+- **Control directo desde PC:** Comunicación entre el software **EPSON RC+ 7.0** y el controlador embebido mediante interfaz **USB** o red **Ethernet (TCP/IP)**.
+- **Circuito de seguridad físico:** Pulsador externo de **Paro de Emergencia (E-Stop)** cableado al puerto de seguridad posterior del manipulador.
+
+---
+
+## 2. Benchmarking de Manipuladores Industriales (LabSIR)
+
+El siguiente cuadro contrasta la arquitectura SCARA de 4 ejes del **EPSON T3-401S** frente a los manipuladores antropomorfos de 6 ejes trabajados en prácticas previas del laboratorio (**Motoman MH6** y **ABB IRB140**):
+
+| Parámetro Técnico | Epson T3-401S | Motoman MH6 (Estación Lab) | ABB IRB140 |
+| :--- | :--- | :--- | :--- |
+| **Fabricante** | Seiko Epson | Yaskawa Motoman | ABB |
+| **Cinemática y GDL** | SCARA de 4 GDL (`R-R-P-R`) | Articulado vertical de 6 GDL (`6R`) + 2 ejes externos en estación (8 GDL totales) | Articulado vertical de 6 GDL (`6R`) |
+| **Controlador** | Integrado en la base del robot | DX100 | IRC5 |
+| **Carga máxima (Payload)** | 3 kg (1 kg nominal) | 6 kg | 6 kg |
+| **Alcance máximo** | 400 mm (225 mm + 175 mm) | 1422 mm | 810 mm |
+| **Repetibilidad** | ±0,02 mm ($J_1$–$J_3$) / ±0,02° ($J_4$) | ±0,08 mm | ±0,03 mm |
+| **Velocidad máxima** | $J_1+J_2$: 3700 mm/s (PTP)<br>$J_3$ (Z): 1000 mm/s<br>$J_4$ (U): 2600 °/s | S: 220 °/s; L: 200 °/s; U: 220 °/s;<br>R: 410 °/s; B: 410 °/s; T: 610 °/s | Eje 1: 200 °/s; Eje 2: 200 °/s; Eje 3: 260 °/s;<br>Eje 4: 360 °/s; Eje 5: 360 °/s; Eje 6: 450 °/s |
+| **Envolvente y orientación** | Cilíndrica; rotación controlada únicamente alrededor del eje vertical ($U$) | Tridimensional amplia; orientación completa en 3 ejes ($R, P, Y$) | Tridimensional compacta; orientación completa en 3 ejes ($R, P, Y$) |
+| **Masa e instalación** | 16 kg (montaje sobre mesa) | 130 kg (piso, pared o techo) | 98 kg (piso, pared o techo) |
+| **Fortaleza principal** | Alta velocidad en plano horizontal, precisión micrométrica y bajo costo de integración | Gran alcance y versatilidad para celdas multi-eje | Balance óptimo entre precisión, carga y compacidad en 6 ejes |
+
+---
+
+## 3. Puesta en Marcha, Referencias y Control Manual en EPSON RC+ 7.0
+
+### 3.1. Definición de Origen Mecánico y Postura `Home`
+En el EPSON T3-401S existen dos referencias fundamentales:
+1. **Cero mecánico de encoders (`Pulso 0`):** Brazo 1 alineado con el eje $+X$ de la base, Brazo 2 completamente extendido colineal al Brazo 1, husillo $J_3$ en su límite superior (0 mm) y cara plana de $J_4$ apuntando al frente.
+2. **Posición de reposo programable (`Home`):** Postura segura definida por el usuario desde `Tools → Robot Manager → Home Config` mediante el botón **Read Current Position**, la cual guarda las coordenadas articulares en pulsos de encoder para ser invocada al inicio y cierre del ciclo:
+
+| Articulación | Eje / Tipo de Movimiento | Posición `Home` (Pulsos de Encoder) |
+| :--- | :--- | :---: |
+| **$J_1$** | Rotación del Brazo 1 respecto a la base | `204800` |
+| **$J_2$** | Rotación del Brazo 2 respecto al Brazo 1 | `0` |
+| **$J_3$** | Desplazamiento lineal vertical (eje Z) | `0` |
+| **$J_4$** | Rotación de la brida de la ventosa (eje U) | `0` |
+
+### 3.2. Operación Manual (*Jog & Teach*) y Sistemas de Coordenadas
+Para posicionar el efector final y registrar puntos sin *Teach Pendant*, se accede a **Tools → Robot Manager (`F6`)**, se energizan los servomotores en la pestaña **Control Panel** (`Motor On`) y se opera desde la pestaña **Jog & Teach**:
+
+- **Modos de desplazamiento (`Jog Mode`):**
+  - **`Joint` (Articular):** Accionamiento independiente de cada motor mediante los pulsadores `J1+`/`J1−`, `J2+`/`J2−`, `J3+`/`J3−` (en mm) y `J4+`/`J4−` (en grados).
+  - **`World` (Cartesiano Base):** Traslación ortogonal del TCP respecto al sistema `Local 0` mediante `X+`/`X−`, `Y+`/`Y−`, `Z+`/`Z−` y giro alrededor de $Z$ con `U+`/`U−`. Debido a la geometría SCARA de 4 GDL, no existen rotaciones independientes en $X$ ($W$) ni en $Y$ ($V$).
+  - **Otros marcos disponibles:** **`Tool`** (ejes solidarios a la herramienta), **`Local`** (planos personalizados definidos por el usuario) y **`ECP`** (punto de control externo).
+- **Resolución de paso (`Jog Distance`):**
+  - **`Short`:** Incrementos finos de 0,1 mm o 0,1° (ideal para ajustar la altura de contacto sobre el huevo).
+  - **`Medium`:** Incrementos intermedios de 1 mm o 1°.
+  - **`Long`:** Desplazamientos amplios de 10 mm o 10°.
+  - **`Continuous`:** Movimiento sostenido mientras se mantiene pulsado el botón en pantalla.
+
+### 3.3. Gestión de Velocidad Manual vs. Modos de Potencia
+EPSON RC+ 7.0 separa la rapidez de desplazamiento manual de la potencia eléctrica entregada a los servodrivers:
+- **Selector de Velocidad Manual (`Speed` en *Jog & Teach*):** Permite alternar entre **`Low` (Baja)** —seleccionada por defecto para aproximaciones seguras y enseñanza de puntos con `Teach`— y **`High` (Alta)** para traslados largos en zonas despejadas.
+- **Modos de Potencia (`Control Panel`):**
+  - **`POWER LOW`:** Limita la velocidad lineal máxima a **300 mm/s** y reduce el torque por seguridad. Todo movimiento manual en *Jog & Teach* opera internamente bajo esta restricción.
+  - **`POWER HIGH`:** Habilita el **100%** de las prestaciones dinámicas del robot (3700 mm/s en PTP) durante la ejecución automática del programa, donde la rapidez se regula por código mediante `Speed` y `Accel`.
+
+---
+
+## 4. Arquitectura de Software y Comunicación
+
+### 4.1. Enlace PC – Controlador y Ejecución de Trayectorias
+La estación de desarrollo se enlaza con el controlador integrado del T3-401S desde **`Setup → PC to Controller Communications`** utilizando dos vías posibles:
+- **Puerto USB (`No.1 USB`):** Conexión directa punto a punto mediante cable USB tipo B.
+- **Puerto LAN (`Ethernet TCP/IP`):** Conexión de red configurando la dirección IP del controlador (IP de fábrica: `192.168.0.1`, máscara `255.255.255.0`).
+
+Una vez verificado el estado `Connected`, al compilar con **Build**, EPSON RC+ 7.0 valida la sintaxis **SPEL+** y descarga tanto el código objeto como la tabla de puntos al controlador. Durante la ejecución, el controlador resuelve la cinemática inversa de cada celda de la matriz `Pallet`, interpola los perfiles de velocidad/aceleración, convierte los ángulos articulares a pulsos de encoder y sincroniza la activación de las salidas digitales.
+
+### 4.2. Comparativa de Entornos de Programación
+
+| Criterio | EPSON RC+ 7.0 | ABB RobotStudio | RoboDK |
+| :--- | :--- | :--- | :--- |
+| **Ecosistema y compatibilidad** | Exclusivo para manipuladores Epson. | Exclusivo para manipuladores ABB (IRC5 / OmniCore). | Multimarca (+500 modelos: ABB, Motoman, Epson, KUKA, Fanuc). |
+| **Lenguaje y API** | **SPEL+** (estructurado, sintaxis tipo BASIC). | **RAPID** (modular, con datos `tooldata`, `wobjdata`, `robtarget`). | API abierta en **Python, C# y C++** + post-procesadores nativos. |
+| **Simulación y validación** | Simulador 3D integrado y monitor de E/S virtuales. | Gemelo digital exacto con controlador virtual IRC5. | Simulación 3D rápida de trayectorias, alcance y singularidades. |
+| **Operación sin TP físico** | **Control total desde PC** (*Robot Manager* nativo). | Requiere FlexPendant físico o FlexPendant virtual en estación. | Control en línea desde PC mediante drivers de comunicación. |
+| **Generación de matrices** | Instrucción nativa `Pallet` a partir de 3 vértices. | Ciclos `FOR` y desplazamientos (`Offs` / `RelTool`). | Algoritmos y arreglos generados vía script en Python. |
+
+### 4.3. Equivalencia de Instrucciones de Movimiento
+
+| Tipo de Trayectoria | EPSON RC+ 7.0 (`SPEL+`) | ABB RobotStudio (`RAPID`) | RoboDK (`Python API`) | Aplicación en la Práctica |
+| :--- | :---: | :---: | :---: | :--- |
+| **Punto a punto (PTP articular)** | `Go` | `MoveJ` | `MoveJ` | Retorno rápido a `Home`. |
+| **Lineal continua (CP)** | `Move` | `MoveL` | `MoveL` | Aproximaciones rectas de precisión. |
+| **Circular continua (CP)** | `Arc` / `Arc3` | `MoveC` | `MoveC` | Trayectorias curvas o arcos 3D. |
+| **Ciclo *Pick & Place* en arco U invertida** | `Jump` | Secuencia `MoveL` + `MoveJ` + `MoveL` | Secuencia `MoveL` + `MoveJ` + `MoveL` | **Salto de caballo:** eleva $Z$ hasta `LimZ`, cruza en $XY$ y desciende verticalmente sin golpear el otro huevo. |
+
+---
+
+## 5. Efector Final Neumático y Control de Entradas/Salidas (E/S)
+
+### 5.1. Diseño del Gripper por Vacío
+Para sujetar los huevos sin fracturar la cáscara y absorber tolerancias verticales de la cubeta de cartón, se acopló un efector de succión compuesto por:
+- **Ventosa de fuelle en silicona (Ø 25 mm):** Se adapta a la superficie curva del huevo y amortigua el contacto vertical.
+- **Generador de vacío Venturi:** Alimentado a través de la neumática interna del manipulador (presión regulada a ≈ 0,45 MPa, dentro del límite de 0,59 MPa del T3-401S).
+- **Electroválvula 3/2 vías (24 V CC):** Gobernada desde el controlador para habilitar o cortar el flujo hacia el eyector Venturi.
+
+```text
+  [Aire Comprimido] ---> [Unidad FRL (0.45 MPa)] ---> [Electroválvula 3/2 (24V DC)]
+                                                             ^               |
+                                                             |               v
+                                               [Salida Digital Bit 9]  [Eyector Venturi]
+                                                (Controlador EPSON)         | (Vacío)
+                                                                             v
+                                                                   [Ventosa Fuelle Ø25mm]
+                                                                             |
+                                                                      (Huevo A / B)
+```
+
+### 5.2. Supervisión en *I/O Monitor* y Control en SPEL+
+El accionamiento de la electroválvula se asignó al **bit `9`** de salidas digitales (`On 9` / `Off 9`). Desde la herramienta **I/O Monitor** de EPSON RC+ 7.0 se verifica en tiempo real tanto el estado lógico del bit `9` (indicador verde `1` = activo / blanco `0` = inactivo) como las banderas de diagnóstico del controlador (`Ready`, `Running`, `Paused`, `Error`, `Warning` y `EStopOff`).
+
+En la rutina desarrollada, la salida `9` se inicializa apagada (`Off 9`) al arrancar, se energiza (`On 9`) tras descender sobre la celda de origen con una pausa de estabilización de vacío (`Wait 0.3`), y se desenergiza (`Off 9`) al llegar a la celda destino para liberar el huevo.
+
+---
+
+## 6. Calibración de la Cubeta, Lógica del Algoritmo y Código SPEL+
+
+### 6.1. Mapeo Matricial con `Pallet`
+En lugar de enseñar manualmente las 30 cavidades de la cubeta (5 filas × 6 columnas, paso = 50 mm), se registraron únicamente tres esquinas mediante *Jog & Teach* (`Point1`, `Point2`, `Point3`) y el controlador interpoló automáticamente la grilla completa mediante `Pallet 1, Point1, Point2, Point3, 5, 6`:
+
+```text
+       Col 1      Col 2      Col 3      Col 4      Col 5      Col 6
+     +----------+----------+----------+----------+----------+----------+
+Fila 1| [ 1] (A) |   [ 2]   |   [ 3]   |   [ 4]   |   [ 5]   |   [ 6]   | <-- Point1 (1) -> Point2 (6)
+     +----------+----------+----------+----------+----------+----------+     Separación = 50 mm
+Fila 2|   [ 7]   |   [ 8]   |   [ 9]   |   [10]   |   [11]   |   [12]   |
+     +----------+----------+----------+----------+----------+----------+
+Fila 3|   [13]   |   [14]   |   [15]   |   [16]   |   [17]   |   [18]   |     Separación = 50 mm
+     +----------+----------+----------+----------+----------+----------+
+Fila 4|   [19]   |   [20]   |   [21]   |   [22]   |   [23]   |   [24]   |
+     +----------+----------+----------+----------+----------+----------+
+Fila 5|   [25]   |   [26]   |   [27]   |   [28]   |   [29]   | [30] (B) | <-- Point3 (25)
+     +----------+----------+----------+----------+----------+----------+
+       (A) Posición inicial Huevo A = Celda 1
+       (B) Posición inicial Huevo B = Celda 30
+```
+
+### 6.2. Diagrama de Flujo de la Rutina
+
+```mermaid
+flowchart TD
+    A([Inicio: main]) --> B[Motor On, Power High,<br>Accel 50/50, Speed 50, LimZ 0]
+    B --> C[Off 9 y desplazamiento a Home]
+    C --> D[Call CargarRutas:<br>Cargar arreglos rutaA y rutaB]
+    D --> E[Call VerificarRutas:<br>Auditar 30 visitas únicas y cero colisiones]
+    E --> F{¿rutaValida == True?}
+    F -- No --> G[Imprimir alerta de error en consola]
+    G --> M([Retornar a Home y Fin])
+    F -- Sí --> H[Generar grilla 5x6:<br>Pallet 1, Point1, Point2, Point3, 5, 6]
+    H --> I[Iniciar iterador de salto: i = 1]
+    I --> J{¿i <= 29?}
+    J -- Sí --> K["Mover Huevo A: rutaA(i) -> rutaA(i+1)<br>Jump origen -> On 9 -> Wait 0.3 -> Jump destino -> Off 9"]
+    K --> L["Mover Huevo B: rutaB(i) -> rutaB(i+1)<br>Jump origen -> On 9 -> Wait 0.3 -> Jump destino -> Off 9"]
+    L --> N[i = i + 1]
+    N --> J
+    J -- No --> O[Imprimir: CICLO FINALIZADO 30/30]
+    O --> M
+```
+
+### 6.3. Código Fuente (`caballos.prg`)
+El programa incorpora una subrutina previa de auditoría (`VerificarRutas`) que comprueba matemáticamente antes de mover el brazo que ambas secuencias cubran las 30 celdas exactamente una vez sin colisiones entre los dos huevos:
+
+```vb
+Global Integer i
+Global Integer rutaA(30), rutaB(30)
+Global Integer visitadasA(30), visitadasB(30)
+Global Boolean rutaValida
+
+Function main
+    Motor On
+    Power High
+    Accel 50, 50
+    Speed 50
+    LimZ 0
+
+    Off 9
+    Home
+
+    Call CargarRutas
+    Call VerificarRutas
+
+    If rutaValida = True Then
+        Call EjecutarCaballos
+    Else
+        Print "Ejecucion cancelada: revise los arreglos de ruta."
+    EndIf
+
+    Home
+Fend
+
+Function VerificarRutas
+    rutaValida = True
+
+    For i = 1 To 30
+        visitadasA(i) = 0
+        visitadasB(i) = 0
+    Next
+
+    For i = 1 To 30
+        visitadasA(rutaA(i)) = visitadasA(rutaA(i)) + 1
+        visitadasB(rutaB(i)) = visitadasB(rutaB(i)) + 1
+
+        If rutaA(i) = rutaB(i) Then
+            Print "Error de colision en el paso ", i, ": celda ", rutaA(i)
+            rutaValida = False
+        EndIf
+    Next
+
+    For i = 1 To 30
+        If visitadasA(i) <> 1 Then
+            Print "Error en Huevo A - Celda ", i, " visitada ", visitadasA(i), " veces."
+            rutaValida = False
+        EndIf
+        If visitadasB(i) <> 1 Then
+            Print "Error en Huevo B - Celda ", i, " visitada ", visitadasB(i), " veces."
+            rutaValida = False
+        EndIf
+    Next
+
+    If rutaValida = True Then
+        Print "VERIFICACION OK: Ambos huevos cubren las 30 posiciones sin repetir ni colisionar."
+    EndIf
+Fend
+
+Function EjecutarCaballos
+    Pallet 1, Point1, Point2, Point3, 5, 6
+
+    For i = 1 To 29
+        Print "Salto ", i, " -> Huevo A: ", rutaA(i), " a ", rutaA(i + 1)
+        Call MoverHuevo(rutaA(i), rutaA(i + 1))
+
+        Print "Salto ", i, " -> Huevo B: ", rutaB(i), " a ", rutaB(i + 1)
+        Call MoverHuevo(rutaB(i), rutaB(i + 1))
+    Next
+
+    Print "CICLO FINALIZADO: 30/30 posiciones recorridas por Huevo A y Huevo B."
+Fend
+
+Function MoverHuevo(origen As Integer, destino As Integer)
+    Jump Pallet(1, origen)
+    On 9
+    Wait 0.3
+
+    Jump Pallet(1, destino)
+    Off 9
+    Wait 0.3
+Fend
+
+Function CargarRutas
+    ' Ciclo hamiltoniano cerrado de 30 posiciones en salto de caballo (Huevo A inicia en 1)
+    rutaA(1) = 1   : rutaA(2) = 12  : rutaA(3) = 21  : rutaA(4) = 28  : rutaA(5) = 25
+    rutaA(6) = 18  : rutaA(7) = 29  : rutaA(8) = 20  : rutaA(9) = 9   : rutaA(10) = 2
+    rutaA(11) = 11 : rutaA(12) = 22 : rutaA(13) = 19 : rutaA(14) = 30 : rutaA(15) = 23
+    rutaA(16) = 26 : rutaA(17) = 17 : rutaA(18) = 6  : rutaA(19) = 3  : rutaA(20) = 10
+    rutaA(21) = 13 : rutaA(22) = 16 : rutaA(23) = 27 : rutaA(24) = 24 : rutaA(25) = 15
+    rutaA(26) = 4  : rutaA(27) = 7  : rutaA(28) = 14 : rutaA(29) = 5  : rutaA(30) = 8
+
+    ' Mismo ciclo cerrado desfasado 13 pasos (Huevo B inicia en 30 sin colisionar)
+    rutaB(1) = 30  : rutaB(2) = 23  : rutaB(3) = 26  : rutaB(4) = 17  : rutaB(5) = 6
+    rutaB(6) = 3   : rutaB(7) = 10  : rutaB(8) = 13  : rutaB(9) = 16  : rutaB(10) = 27
+    rutaB(11) = 24 : rutaB(12) = 15 : rutaB(13) = 4  : rutaB(14) = 7  : rutaB(15) = 14
+    rutaB(16) = 5  : rutaB(17) = 8  : rutaB(18) = 1  : rutaB(19) = 12 : rutaB(20) = 21
+    rutaB(21) = 28 : rutaB(22) = 25 : rutaB(23) = 18 : rutaB(24) = 29 : rutaB(25) = 20
+    rutaB(26) = 9  : rutaB(27) = 2  : rutaB(28) = 11 : rutaB(29) = 22 : rutaB(30) = 19
+Fend
+```
+
+---
+
+## 7. Anexos y Evidencia Multimedia
+
+- **Archivos del proyecto:** Adjuntos en este repositorio (`caballos.prg` y carpeta del proyecto EPSON RC+ 7.0 con definición de puntos `.pts`).
+- **Video de simulación e implementación física:** `[Insertar aquí enlace del video con la intro oficial de LabSIR]`
