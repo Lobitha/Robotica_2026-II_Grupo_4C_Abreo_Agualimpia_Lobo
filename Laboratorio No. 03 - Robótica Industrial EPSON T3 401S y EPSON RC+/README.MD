@@ -26,10 +26,10 @@ Debido a la configuración de la estación en el laboratorio, el manipulador ope
   </tr>
   <tr>
     <td align="center" width="50%">
-      <img src="archivos/estacion_pc_epson_rc.jpeg" alt="Estación de control PC" width="100%">
+      <img src="archivos/estacion_pc_epson_rc.jpeg" alt="Estación de control PC" width="60%">
     </td>
     <td align="center" width="50%">
-      <img src="archivos/boton_stop.jpeg" alt="Botón de Paro de Emergencia" width="100%">
+      <img src="archivos/boton_stop.jpeg" alt="Botón de Paro de Emergencia" width="60%">
     </td>
   </tr>
 </table>
@@ -136,7 +136,7 @@ Para manipular los huevos sin fracturar la cáscara y compensar tolerancias vert
       <img src="archivos/celda_epson_cubeta.jpeg" alt="Celda EPSON T3-401S y cubeta" height="380">
     </td>
     <td align="center" width="50%">
-      <img src="archivos/sistema_neumatico_control.jpeg" alt="Sistema neumático y electroválvulas" height="500">
+      <img src="archivos/sistema_neumatico_control.jpeg" alt="Sistema neumático y electroválvulas" height="400">
     </td>
   </tr>
 </table>
