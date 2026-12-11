@@ -26,10 +26,10 @@ Debido a la configuración de la estación en el laboratorio, el manipulador ope
   </tr>
   <tr>
     <td align="center" width="50%">
-      <img src="archivos/estacion_pc_epson_rc.jpeg" alt="Estación de control PC" width="100%">
+      <img src="archivos/estacion_pc_epson_rc.jpeg" alt="Estación de control PC" width="60%">
     </td>
     <td align="center" width="50%">
-      <img src="archivos/boton_stop.jpeg" alt="Botón de Paro de Emergencia" width="100%">
+      <img src="archivos/boton_stop.jpeg" alt="Botón de Paro de Emergencia" width="60%">
     </td>
   </tr>
 </table>
@@ -128,19 +128,24 @@ Para manipular los huevos sin fracturar la cáscara y compensar tolerancias vert
 
 <table>
   <tr>
-    <th align="center" width="50%">Manipulador SCARA, Ventosa de Fuelle y TP Bypass Plug</th>
-    <th align="center" width="50%">Gabinete Inferior: Fuente 24 V y Electroválvulas Neumáticas</th>
+    <td align="center" width="35%">
+      <img src="archivos/celda_epson_cubeta.jpeg" alt="Celda EPSON T3-401S y cubeta" width="220">
+    </td>
+    <td width="65%">
+      <strong>Manipulador SCARA, Ventosa de Fuelle y TP Bypass Plug</strong><br><br>
+      Vista superior de la celda de trabajo con el EPSON T3-401S, el efector final neumático de silicona sobre la cubeta de 30 cavidades y el puente de seguridad <code>TP Bypass Plug</code> conectado en la base.
+    </td>
   </tr>
   <tr>
-    <td align="center" width="50%">
-      <img src="archivos/celda_epson_cubeta.jpeg" alt="Celda EPSON T3-401S y cubeta" height="380">
+    <td align="center" width="35%">
+      <img src="archivos/sistema_neumatico_control.jpeg" alt="Sistema neumático y electroválvulas" width="220">
     </td>
-    <td align="center" width="50%">
-      <img src="archivos/sistema_neumatico_control.jpeg" alt="Sistema neumático y electroválvulas" height="380">
+    <td width="65%">
+      <strong>Gabinete Inferior: Fuente 24 V y Electroválvulas Neumáticas</strong><br><br>
+      Distribución neumática y eléctrica en la parte inferior de la estación, donde se alojan la fuente de alimentación de 24 V CC y el bloque de electroválvulas que gobiernan el vacío mediante la salida digital <code>9</code>.
     </td>
   </tr>
 </table>
-
 ### 5.2. Supervisión en *I/O Monitor* y Control en SPEL+
 El accionamiento de la electroválvula de vacío se asignó al **bit `9`** de salidas digitales (`On 9` / `Off 9`). Desde la herramienta **I/O Monitor** de EPSON RC+ 7.0 se verifica en tiempo real tanto el estado lógico del bit `9` (indicador verde `1` = succión activa / blanco `0` = succión liberada) como las banderas de estado del controlador (`Ready`, `Running`, `Paused`, `Error`, `Warning` y `EStopOff`).
 
