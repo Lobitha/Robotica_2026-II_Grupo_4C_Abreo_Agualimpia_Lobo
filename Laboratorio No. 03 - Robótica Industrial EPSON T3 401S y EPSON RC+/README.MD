@@ -21,7 +21,7 @@ Debido a la configuración de la estación en el laboratorio, el manipulador ope
 
 | Estación de Control PC (EPSON RC+ 7.0) | Pulsador de Paro de Emergencia (E-Stop) |
 | :---: | :---: |
-| ![Estación de control PC](estacion_pc_epson_rc.jpg) | ![Botón de Paro de Emergencia](boton_estop.jpg) |
+| ![Estación de control PC](archivos/estacion_pc_epson_rc.jpeg) | ![Botón de Paro de Emergencia](archivos/boton_stop.jpeg) |
 
 ---
 
@@ -117,7 +117,7 @@ Para manipular los huevos sin fracturar la cáscara y compensar tolerancias vert
 
 | Manipulador SCARA, Ventosa de Fuelle y TP Bypass Plug | Gabinete Inferior: Fuente 24 V y Electroválvulas Neumáticas |
 | :---: | :---: |
-| ![Celda EPSON T3-401S y cubeta](celda_epson_cubeta.jpg) | ![Sistema neumático y electroválvulas](sistema_neumatico_control.jpg) |
+| ![Celda EPSON T3-401S y cubeta](archivos/celda_epson_cubeta.jpeg) | ![Sistema neumático y electroválvulas](archivos/sistema_neumatico_control.jpeg) |
 
 ### 5.2. Supervisión en *I/O Monitor* y Control en SPEL+
 El accionamiento de la electroválvula de vacío se asignó al **bit `9`** de salidas digitales (`On 9` / `Off 9`). Desde la herramienta **I/O Monitor** de EPSON RC+ 7.0 se verifica en tiempo real tanto el estado lógico del bit `9` (indicador verde `1` = succión activa / blanco `0` = succión liberada) como las banderas de estado del controlador (`Ready`, `Running`, `Paused`, `Error`, `Warning` y `EStopOff`).
@@ -161,7 +161,7 @@ flowchart TD
     O --> M
 ```
 
-### 6.3. Código Fuente (`caballos.prg`)
+### 6.3. Código Fuente (`archivos/caballos.txt`)
 El programa incorpora una subrutina previa de auditoría (`VerificarRutas`) que comprueba matemáticamente antes de mover el brazo que ambas secuencias cubran las 30 celdas exactamente una vez sin colisiones entre los dos huevos:
 
 ```vb
@@ -273,5 +273,5 @@ Fend
 
 ## 7. Anexos y Evidencia Multimedia
 
-- **Archivos del proyecto:** Adjuntos en este repositorio (`caballos.prg` y carpeta del proyecto EPSON RC+ 7.0 con definición de puntos `.pts`).
+- **Archivos del proyecto:** Adjuntos en la carpeta [`archivos/`](archivos/) de este repositorio ([`caballos.txt`](archivos/caballos.txt) y evidencias fotográficas de la estación en LabSIR).
 - **Video de simulación e implementación física:** `[Insertar aquí enlace del video con la intro oficial de LabSIR]`
