@@ -26,10 +26,10 @@ Debido a la configuración de la estación en el laboratorio, el manipulador ope
   </tr>
   <tr>
     <td align="center" width="50%">
-      <img src="archivos/estacion_pc_epson_rc.jpeg" alt="Estación de control PC" width="60%">
+      <img src="archivos/estacion_pc_epson_rc.jpeg" alt="Estación de control PC" width="100%">
     </td>
     <td align="center" width="50%">
-      <img src="archivos/boton_stop.jpeg" alt="Botón de Paro de Emergencia" width="60%">
+      <img src="archivos/boton_stop.jpeg" alt="Botón de Paro de Emergencia" width="100%">
     </td>
   </tr>
 </table>
@@ -136,7 +136,7 @@ Para manipular los huevos sin fracturar la cáscara y compensar tolerancias vert
       <img src="archivos/celda_epson_cubeta.jpeg" alt="Celda EPSON T3-401S y cubeta" height="380">
     </td>
     <td align="center" width="50%">
-      <img src="archivos/sistema_neumatico_control.jpeg" alt="Sistema neumático y electroválvulas" height="400">
+      <img src="archivos/sistema_neumatico_control.jpeg" alt="Sistema neumático y electroválvulas" height="380">
     </td>
   </tr>
 </table>
@@ -166,4 +166,134 @@ En lugar de enseñar manualmente las 30 cavidades de la cubeta ($5\text{ filas} 
 ```mermaid
 flowchart TD
     A([Inicio: main]) --> B[Motor On, Power High,<br>Accel 50/50, Speed 50, LimZ 0]
-    B --> C
+    B --> C[Off 9 y desplazamiento a Home]
+    C --> D[Call CargarRutas:<br>Cargar arreglos rutaA y rutaB]
+    D --> E[Call VerificarRutas:<br>Auditar 30 visitas únicas y cero colisiones]
+    E --> F{¿rutaValida == True?}
+    F -- No --> G[Imprimir alerta de error en consola]
+    G --> M([Retornar a Home y Fin])
+    F -- Sí --> H[Generar grilla 5x6:<br>Pallet 1, Point1, Point2, Point3, 5, 6]
+    H --> I[Iniciar iterador de salto: i = 1]
+    I --> J{¿i <= 29?}
+    J -- Sí --> K["Mover Huevo A: rutaA(i) -> rutaA(i+1)<br>Jump origen -> On 9 -> Wait 0.3 -> Jump destino -> Off 9"]
+    K --> L["Mover Huevo B: rutaB(i) -> rutaB(i+1)<br>Jump origen -> On 9 -> Wait 0.3 -> Jump destino -> Off 9"]
+    L --> N[i = i + 1]
+    N --> J
+    J -- No --> O[Imprimir: CICLO FINALIZADO 30/30]
+    O --> M
+```
+
+### 6.3. Código Fuente (`archivos/caballos.txt`)
+El programa incorpora una subrutina previa de auditoría (`VerificarRutas`) que comprueba matemáticamente antes de mover el brazo que ambas secuencias cubran las 30 celdas exactamente una vez sin colisiones entre los dos huevos:
+
+```vb
+Global Integer i
+Global Integer rutaA(30), rutaB(30)
+Global Integer visitadasA(30), visitadasB(30)
+Global Boolean rutaValida
+
+Function main
+    Motor On
+    Power High
+    Accel 50, 50
+    Speed 50
+    LimZ 0
+
+    Off 9
+    Home
+
+    Call CargarRutas
+    Call VerificarRutas
+
+    If rutaValida = True Then
+        Call EjecutarCaballos
+    Else
+        Print "Ejecucion cancelada: revise los arreglos de ruta."
+    EndIf
+
+    Home
+Fend
+
+Function VerificarRutas
+    rutaValida = True
+
+    For i = 1 To 30
+        visitadasA(i) = 0
+        visitadasB(i) = 0
+    Next
+
+    For i = 1 To 30
+        visitadasA(rutaA(i)) = visitadasA(rutaA(i)) + 1
+        visitadasB(rutaB(i)) = visitadasB(rutaB(i)) + 1
+
+        If rutaA(i) = rutaB(i) Then
+            Print "Error de colision en el paso ", i, ": celda ", rutaA(i)
+            rutaValida = False
+        EndIf
+    Next
+
+    For i = 1 To 30
+        If visitadasA(i) <> 1 Then
+            Print "Error en Huevo A - Celda ", i, " visitada ", visitadasA(i), " veces."
+            rutaValida = False
+        EndIf
+        If visitadasB(i) <> 1 Then
+            Print "Error en Huevo B - Celda ", i, " visitada ", visitadasB(i), " veces."
+            rutaValida = False
+        EndIf
+    Next
+
+    If rutaValida = True Then
+        Print "VERIFICACION OK: Ambos huevos cubren las 30 posiciones sin repetir ni colisionar."
+    EndIf
+Fend
+
+Function EjecutarCaballos
+    Pallet 1, Point1, Point2, Point3, 5, 6
+
+    For i = 1 To 29
+        Print "Salto ", i, " -> Huevo A: ", rutaA(i), " a ", rutaA(i + 1)
+        Call MoverHuevo(rutaA(i), rutaA(i + 1))
+
+        Print "Salto ", i, " -> Huevo B: ", rutaB(i), " a ", rutaB(i + 1)
+        Call MoverHuevo(rutaB(i), rutaB(i + 1))
+    Next
+
+    Print "CICLO FINALIZADO: 30/30 posiciones recorridas por Huevo A y Huevo B."
+Fend
+
+Function MoverHuevo(origen As Integer, destino As Integer)
+    Jump Pallet(1, origen)
+    On 9
+    Wait 0.3
+
+    Jump Pallet(1, destino)
+    Off 9
+    Wait 0.3
+Fend
+
+Function CargarRutas
+    ' Ciclo hamiltoniano cerrado de 30 posiciones en salto de caballo (Huevo A inicia en 1)
+    rutaA(1) = 1   : rutaA(2) = 12  : rutaA(3) = 21  : rutaA(4) = 28  : rutaA(5) = 25
+    rutaA(6) = 18  : rutaA(7) = 29  : rutaA(8) = 20  : rutaA(9) = 9   : rutaA(10) = 2
+    rutaA(11) = 11 : rutaA(12) = 22 : rutaA(13) = 19 : rutaA(14) = 30 : rutaA(15) = 23
+    rutaA(16) = 26 : rutaA(17) = 17 : rutaA(18) = 6  : rutaA(19) = 3  : rutaA(20) = 10
+    rutaA(21) = 13 : rutaA(22) = 16 : rutaA(23) = 27 : rutaA(24) = 24 : rutaA(25) = 15
+    rutaA(26) = 4  : rutaA(27) = 7  : rutaA(28) = 14 : rutaA(29) = 5  : rutaA(30) = 8
+
+    ' Mismo ciclo cerrado desfasado 13 pasos (Huevo B inicia en 30 sin colisionar)
+    rutaB(1) = 30  : rutaB(2) = 23  : rutaB(3) = 26  : rutaB(4) = 17  : rutaB(5) = 6
+    rutaB(6) = 3   : rutaB(7) = 10  : rutaB(8) = 13  : rutaB(9) = 16  : rutaB(10) = 27
+    rutaB(11) = 24 : rutaB(12) = 15 : rutaB(13) = 4  : rutaB(14) = 7  : rutaB(15) = 14
+    rutaB(16) = 5  : rutaB(17) = 8  : rutaB(18) = 1  : rutaB(19) = 12 : rutaB(20) = 21
+    rutaB(21) = 28 : rutaB(22) = 25 : rutaB(23) = 18 : rutaB(24) = 29 : rutaB(25) = 20
+    rutaB(26) = 9  : rutaB(27) = 2  : rutaB(28) = 11 : rutaB(29) = 22 : rutaB(30) = 19
+Fend
+```
+
+---
+
+## 7. Anexos y Evidencia Multimedia
+
+- **Archivos del proyecto:** Adjuntos en la carpeta [`archivos/`](archivos/) de este repositorio ([`caballos.txt`](archivos/caballos.txt) y evidencias fotográficas de la estación en LabSIR).
+- **Video de simulación e implementación física:** `[Insertar aquí enlace del video con la intro oficial de LabSIR]`
