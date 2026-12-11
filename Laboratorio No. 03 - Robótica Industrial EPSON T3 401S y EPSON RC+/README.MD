@@ -26,10 +26,10 @@ Debido a la configuración de la estación en el laboratorio, el manipulador ope
   </tr>
   <tr>
     <td align="center" width="50%">
-      <img src="archivos/estacion_pc_epson_rc.jpeg" alt="Estación de control PC" width="100%">
+      <img src="archivos/estacion_pc_epson_rc.jpeg" alt="Estación de control PC" width="60%">
     </td>
     <td align="center" width="50%">
-      <img src="archivos/boton_stop.jpeg" alt="Botón de Paro de Emergencia" width="100%">
+      <img src="archivos/boton_stop.jpeg" alt="Botón de Paro de Emergencia" width="60%">
     </td>
   </tr>
 </table>
