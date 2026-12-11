@@ -117,8 +117,7 @@ Para manipular los huevos sin fracturar la cáscara y compensar tolerancias vert
 
 | Manipulador SCARA, Ventosa de Fuelle y TP Bypass Plug | Gabinete Inferior: Fuente 24 V y Electroválvulas Neumáticas |
 | :---: | :---: |
-| <img src="archivos/celda_epson_cubeta.jpeg" alt="Celda EPSON T3-401S y cubeta" width="260"> | <img src="archivos/sistema_neumatico_control.jpeg" alt="Sistema neumático y electroválvulas" width="260"> |
-
+| <img src="archivos/celda_epson_cubeta.jpeg" alt="Celda EPSON T3-401S y cubeta" height="280"> | <img src="archivos/sistema_neumatico_control.jpeg" alt="Sistema neumático y electroválvulas" height="280"> |
 ### 5.2. Supervisión en *I/O Monitor* y Control en SPEL+
 El accionamiento de la electroválvula de vacío se asignó al **bit `9`** de salidas digitales (`On 9` / `Off 9`). Desde la herramienta **I/O Monitor** de EPSON RC+ 7.0 se verifica en tiempo real tanto el estado lógico del bit `9` (indicador verde `1` = succión activa / blanco `0` = succión liberada) como las banderas de estado del controlador (`Ready`, `Running`, `Paused`, `Error`, `Warning` y `EStopOff`).
 
