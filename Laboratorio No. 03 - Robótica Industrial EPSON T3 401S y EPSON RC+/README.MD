@@ -1,4 +1,3 @@
-
 # Práctica de Laboratorio No. 03: Programación y Control de Manipulador SCARA EPSON T3-401S
 
 - **Asignatura:** Robótica Industrial (2026-II)
@@ -16,9 +15,13 @@
 En esta experiencia se diseñó, simuló e implementó una celda de manipulación de precisión empleando un robot industrial **SCARA EPSON T3-401S** dotado con un efector final neumático de succión por vacío. El objetivo operativo consiste en ejecutar una rutina de *Pick & Place* sobre una cubeta estándar de 30 cavidades ($5 \times 6$, con paso entre centros de $50\text{ mm}$), trasladando de forma alternada **dos huevos (Huevo A y Huevo B)** mediante **saltos de caballo de ajedrez** ($\Delta\text{fila} = \pm 2, \Delta\text{col} = \pm 1$ o viceversa) hasta recorrer la totalidad de las celdas sin repeticiones ni colisiones.
 
 ### Operación en LabSIR sin Consola Portátil (*Teach Pendant*)
-Debido a la configuración de la estación en el laboratorio, el manipulador opera sin consola portátil física (*Teach Pendant*). Dado que el controlador viene integrado en la propia base del robot, toda la gestión de seguridad, desplazamientos manuales, calibración y ejecución se centraliza mediante:
+Debido a la configuración de la estación en el laboratorio, el manipulador opera sin consola portátil física (*Teach Pendant*), manteniendo instalado el conector puente **`TP Bypass Plug`** en el puerto posterior de la base para habilitar el circuito de seguridad en modo automático y desde PC. Dado que el controlador viene integrado en la propia base del robot, toda la supervisión y control se centraliza mediante:
 - **Control directo desde PC:** Comunicación entre el software **EPSON RC+ 7.0** y el controlador embebido mediante interfaz **USB** o red **Ethernet (TCP/IP)**.
-- **Circuito de seguridad físico:** Pulsador externo de **Paro de Emergencia (E-Stop)** cableado al puerto de seguridad posterior del manipulador.
+- **Circuito de seguridad físico:** Pulsador externo de **Paro de Emergencia (E-Stop)** ubicado en el puesto de operación y cableado al puerto de seguridad del manipulador.
+
+| Estación de Control PC (EPSON RC+ 7.0) | Pulsador de Paro de Emergencia (E-Stop) |
+| :---: | :---: |
+| ![Estación de control PC](estacion_pc_epson_rc.jpg) | ![Botón de Paro de Emergencia](boton_estop.jpg) |
 
 ---
 
@@ -109,52 +112,32 @@ Una vez verificado el estado `Connected`, al compilar con **Build**, EPSON RC+ 7
 
 ## 5. Efector Final Neumático y Control de Entradas/Salidas (E/S)
 
-### 5.1. Diseño del Gripper por Vacío
-Para sujetar los huevos sin fracturar la cáscara y absorber tolerancias verticales de la cubeta de cartón, se acopló un efector de succión compuesto por:
-- **Ventosa de fuelle en silicona (Ø 25 mm):** Se adapta a la superficie curva del huevo y amortigua el contacto vertical.
-- **Generador de vacío Venturi:** Alimentado a través de la neumática interna del manipulador (presión regulada a ≈ 0,45 MPa, dentro del límite de 0,59 MPa del T3-401S).
-- **Electroválvula 3/2 vías (24 V CC):** Gobernada desde el controlador para habilitar o cortar el flujo hacia el eyector Venturi.
+### 5.1. Arquitectura del Gripper por Vacío y Tablero Neumático
+Para manipular los huevos sin fracturar la cáscara y compensar tolerancias verticales de la cubeta de cartón, se empleó una **ventosa de fuelle en silicona** acoplada al extremo del husillo $J_4$ (operando dentro de la presión neumática nominal del T3-401S, $\le 0{,}59\text{ MPa}$). El suministro de vacío se gobierna desde el gabinete inferior de la celda mediante un conjunto de **electroválvulas neumáticas** alimentadas por una fuente de control de 24 V CC.
 
-```text
-  [Aire Comprimido] ---> [Unidad FRL (0.45 MPa)] ---> [Electroválvula 3/2 (24V DC)]
-                                                             ^               |
-                                                             |               v
-                                               [Salida Digital Bit 9]  [Eyector Venturi]
-                                                (Controlador EPSON)         | (Vacío)
-                                                                             v
-                                                                   [Ventosa Fuelle Ø25mm]
-                                                                             |
-                                                                      (Huevo A / B)
-```
+| Manipulador SCARA, Ventosa de Fuelle y TP Bypass Plug | Gabinete Inferior: Fuente 24 V y Electroválvulas Neumáticas |
+| :---: | :---: |
+| ![Celda EPSON T3-401S y cubeta](celda_epson_cubeta.jpg) | ![Sistema neumático y electroválvulas](sistema_neumatico_control.jpg) |
 
 ### 5.2. Supervisión en *I/O Monitor* y Control en SPEL+
-El accionamiento de la electroválvula se asignó al **bit `9`** de salidas digitales (`On 9` / `Off 9`). Desde la herramienta **I/O Monitor** de EPSON RC+ 7.0 se verifica en tiempo real tanto el estado lógico del bit `9` (indicador verde `1` = activo / blanco `0` = inactivo) como las banderas de diagnóstico del controlador (`Ready`, `Running`, `Paused`, `Error`, `Warning` y `EStopOff`).
+El accionamiento de la electroválvula de vacío se asignó al **bit `9`** de salidas digitales (`On 9` / `Off 9`). Desde la herramienta **I/O Monitor** de EPSON RC+ 7.0 se verifica en tiempo real tanto el estado lógico del bit `9` (indicador verde `1` = succión activa / blanco `0` = succión liberada) como las banderas de estado del controlador (`Ready`, `Running`, `Paused`, `Error`, `Warning` y `EStopOff`).
 
-En la rutina desarrollada, la salida `9` se inicializa apagada (`Off 9`) al arrancar, se energiza (`On 9`) tras descender sobre la celda de origen con una pausa de estabilización de vacío (`Wait 0.3`), y se desenergiza (`Off 9`) al llegar a la celda destino para liberar el huevo.
+En la rutina desarrollada, la salida `9` se inicializa apagada (`Off 9`) al arrancar, se energiza (`On 9`) tras descender sobre la celda de origen con una pausa de estabilización (`Wait 0.3`), y se desenergiza (`Off 9`) al alcanzar la celda destino para liberar el huevo.
 
 ---
 
 ## 6. Calibración de la Cubeta, Lógica del Algoritmo y Código SPEL+
 
 ### 6.1. Mapeo Matricial con `Pallet`
-En lugar de enseñar manualmente las 30 cavidades de la cubeta (5 filas × 6 columnas, paso = 50 mm), se registraron únicamente tres esquinas mediante *Jog & Teach* (`Point1`, `Point2`, `Point3`) y el controlador interpoló automáticamente la grilla completa mediante `Pallet 1, Point1, Point2, Point3, 5, 6`:
+En lugar de enseñar manualmente las 30 cavidades de la cubeta ($5\text{ filas} \times 6\text{ columnas}$, paso entre centros $= 50\text{ mm}$), se registraron únicamente tres esquinas mediante *Jog & Teach* (`Point1`, `Point2`, `Point3`) y el controlador interpoló automáticamente la matriz completa mediante `Pallet 1, Point1, Point2, Point3, 5, 6`:
 
-```text
-       Col 1      Col 2      Col 3      Col 4      Col 5      Col 6
-     +----------+----------+----------+----------+----------+----------+
-Fila 1| [ 1] (A) |   [ 2]   |   [ 3]   |   [ 4]   |   [ 5]   |   [ 6]   | <-- Point1 (1) -> Point2 (6)
-     +----------+----------+----------+----------+----------+----------+     Separación = 50 mm
-Fila 2|   [ 7]   |   [ 8]   |   [ 9]   |   [10]   |   [11]   |   [12]   |
-     +----------+----------+----------+----------+----------+----------+
-Fila 3|   [13]   |   [14]   |   [15]   |   [16]   |   [17]   |   [18]   |     Separación = 50 mm
-     +----------+----------+----------+----------+----------+----------+
-Fila 4|   [19]   |   [20]   |   [21]   |   [22]   |   [23]   |   [24]   |
-     +----------+----------+----------+----------+----------+----------+
-Fila 5|   [25]   |   [26]   |   [27]   |   [28]   |   [29]   | [30] (B) | <-- Point3 (25)
-     +----------+----------+----------+----------+----------+----------+
-       (A) Posición inicial Huevo A = Celda 1
-       (B) Posición inicial Huevo B = Celda 30
-```
+| Fila / Columna | Columna 1 | Columna 2 | Columna 3 | Columna 4 | Columna 5 | Columna 6 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Fila 1** | **1 — Huevo A (Inicio)**<br>*(`Point1`)* | 2 | 3 | 4 | 5 | **6**<br>*(`Point2`)* |
+| **Fila 2** | 7 | 8 | 9 | 10 | 11 | 12 |
+| **Fila 3** | 13 | 14 | 15 | 16 | 17 | 18 |
+| **Fila 4** | 19 | 20 | 21 | 22 | 23 | 24 |
+| **Fila 5** | **25**<br>*(`Point3`)* | 26 | 27 | 28 | 29 | **30 — Huevo B (Inicio)** |
 
 ### 6.2. Diagrama de Flujo de la Rutina
 
