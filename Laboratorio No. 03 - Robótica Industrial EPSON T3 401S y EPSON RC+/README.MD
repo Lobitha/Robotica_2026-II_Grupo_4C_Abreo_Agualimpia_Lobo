@@ -1,7 +1,7 @@
 # Práctica de Laboratorio No. 03: Programación y Control de Manipulador SCARA EPSON T3-401S
 
 - **Asignatura:** Robótica Industrial (2026-II)
-- **Ubicación:** Sala CAM edificio 407 posgrado de materiales y Procesos de Manufactura.
+- **Ubicación:** Laboratorio de Sistemas Inteligentes Robotizados (LabSIR — Universidad Nacional de Colombia)
 - **Equipo de Trabajo:** Grupo 4C
 - **Integrantes:**
   - Sharon M. Lobo V.
@@ -26,10 +26,10 @@ Debido a la configuración de la estación en el laboratorio, el manipulador ope
   </tr>
   <tr>
     <td align="center" width="50%">
-      <img src="archivos/estacion_pc_epson_rc.jpeg" alt="Estación de control PC" width="60%">
+      <img src="archivos/estacion_pc_epson_rc.jpeg" alt="Estación de control PC" width="100%">
     </td>
     <td align="center" width="50%">
-      <img src="archivos/boton_stop.jpeg" alt="Botón de Paro de Emergencia" width="60%">
+      <img src="archivos/boton_stop.jpeg" alt="Botón de Paro de Emergencia" width="100%">
     </td>
   </tr>
 </table>
@@ -70,24 +70,39 @@ En el EPSON T3-401S existen dos referencias fundamentales:
 | **$J_4$** | Rotación de la brida de la ventosa (eje U) | `0` |
 
 ### 3.2. Operación Manual (*Jog & Teach*) y Sistemas de Coordenadas
-Para posicionar el efector final y registrar puntos sin *Teach Pendant*, se accede a **Tools → Robot Manager (`F6`)**, se energizan los servomotores en la pestaña **Control Panel** (`Motor On`) y se opera desde la pestaña **Jog & Teach**:
+Para posicionar el efector final y registrar puntos sin *Teach Pendant*, se accede a **Tools → Robot Manager (`F6`)**, se energizan los servomotores en la pestaña **Control Panel** (`Motor On`) y se opera desde la pestaña **Jog & Teach** (*Mover y enseñar*):
 
 - **Modos de desplazamiento (`Jog Mode`):**
   - **`Joint` (Articular):** Accionamiento independiente de cada motor mediante los pulsadores `J1+`/`J1−`, `J2+`/`J2−`, `J3+`/`J3−` (en mm) y `J4+`/`J4−` (en grados).
-  - **`World` (Cartesiano Base):** Traslación ortogonal del TCP respecto al sistema `Local 0` mediante `X+`/`X−`, `Y+`/`Y−`, `Z+`/`Z−` y giro alrededor de $Z$ con `U+`/`U−`. Debido a la geometría SCARA de 4 GDL, no existen rotaciones independientes en $X$ ($W$) ni en $Y$ ($V$).
+  - **`World` (Cartesiano Base / Mundo):** Traslación ortogonal del TCP respecto al sistema `Local 0` mediante `X+`/`X−`, `Y+`/`Y−`, `Z+`/`Z−` y giro alrededor de $Z$ con `U+`/`U−`. Debido a la geometría SCARA de 4 GDL, los controles de rotación en $X$ (`±W`) y en $Y$ (`±V`) permanecen deshabilitados.
   - **Otros marcos disponibles:** **`Tool`** (ejes solidarios a la herramienta), **`Local`** (planos personalizados definidos por el usuario) y **`ECP`** (punto de control externo).
-- **Resolución de paso (`Jog Distance`):**
-  - **`Short`:** Incrementos finos de 0,1 mm o 0,1° (ideal para ajustar la altura de contacto sobre el huevo).
-  - **`Medium`:** Incrementos intermedios de 1 mm o 1°.
-  - **`Long`:** Desplazamientos amplios de 10 mm o 10°.
-  - **`Continuous`:** Movimiento sostenido mientras se mantiene pulsado el botón en pantalla.
+- **Resolución de paso (`Jog Distance` / *Distancia de Movimiento*):**
+  - **`Short` (Corto):** Incrementos finos de 0,1 mm o 0,1° (ideal para ajustar la altura de contacto sobre el huevo).
+  - **`Medium` (Medio):** Incrementos intermedios de 1 mm o 1°.
+  - **`Long` (Largo):** Desplazamientos amplios de 10 mm o 10°.
+  - **`Continuous` (Continuo):** Movimiento sostenido mientras se mantiene pulsado el botón en pantalla.
 
 ### 3.3. Gestión de Velocidad Manual vs. Modos de Potencia
 EPSON RC+ 7.0 separa la rapidez de desplazamiento manual de la potencia eléctrica entregada a los servodrivers:
-- **Selector de Velocidad Manual (`Speed` en *Jog & Teach*):** Permite alternar entre **`Low` (Baja)** —seleccionada por defecto para aproximaciones seguras y enseñanza de puntos con `Teach`— y **`High` (Alta)** para traslados largos en zonas despejadas.
-- **Modos de Potencia (`Control Panel`):**
-  - **`POWER LOW`:** Limita la velocidad lineal máxima a **300 mm/s** y reduce el torque por seguridad. Todo movimiento manual en *Jog & Teach* opera internamente bajo esta restricción.
+- **Selector de Velocidad Manual (`Speed` en *Mover y enseñar*):** Permite alternar entre **`Low` (Baja)** —seleccionada por defecto para aproximaciones seguras y enseñanza de puntos con `Enseñar` (`Teach`)— y **`High` (Alta)** para traslados largos en zonas despejadas.
+- **Modos de Potencia (`Panel de control`):**
+  - **`POWER LOW`:** Limita la velocidad lineal máxima a **300 mm/s** y reduce el torque por seguridad. Todo movimiento manual en *Mover y enseñar* opera internamente bajo esta restricción.
   - **`POWER HIGH`:** Habilita el **100%** de las prestaciones dinámicas del robot (3700 mm/s en PTP) durante la ejecución automática del programa, donde la rapidez se regula por código mediante `Speed` y `Accel`.
+
+<table>
+  <tr>
+    <th align="center" width="50%">Panel de Control: Activación de Motores y Potencia</th>
+    <th align="center" width="50%">Mover y Enseñar (<i>Jog &amp; Teach</i>): Control Cartesiano y Puntos</th>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="archivos/motores.png" alt="Panel de control EPSON RC+ 7.0" width="100%">
+    </td>
+    <td align="center" width="50%">
+      <img src="archivos/mover.png" alt="Pestaña Mover y enseñar en EPSON RC+ 7.0" width="100%">
+    </td>
+  </tr>
+</table>
 
 ---
 
@@ -119,6 +134,13 @@ Una vez verificado el estado `Connected`, al compilar con **Build**, EPSON RC+ 7
 | **Circular continua (CP)** | `Arc` / `Arc3` | `MoveC` | `MoveC` | Trayectorias curvas o arcos 3D. |
 | **Ciclo *Pick & Place* en arco U invertida** | `Jump` | Secuencia `MoveL` + `MoveJ` + `MoveL` | Secuencia `MoveL` + `MoveJ` + `MoveL` | **Salto de caballo:** eleva $Z$ hasta `LimZ`, cruza en $XY$ y desciende verticalmente sin golpear el otro huevo. |
 
+### 4.4. Validación en el Entorno de Simulación 3D
+Previo a ejecutar la rutina sobre el manipulador real, se verificaron las trayectorias `Jump`, la altura de seguridad `LimZ` y la distribución de la matriz `Pallet` en el simulador 3D integrado de **EPSON RC+ 7.0**, gestionando desde el árbol de **Objetos de diseño** el modelo del robot (`T3-401S`), las herramientas (`Hands` / `Tool`), los puntos enseñados (`Points`) y el arreglo `Pallet`:
+
+<p align="center">
+  <img src="archivos/epson.png" alt="Simulador 3D en EPSON RC+ 7.0" width="760">
+</p>
+
 ---
 
 ## 5. Efector Final Neumático y Control de Entradas/Salidas (E/S)
@@ -147,10 +169,14 @@ Para manipular los huevos sin fracturar la cáscara y compensar tolerancias vert
   </tr>
 </table>
 
-### 5.2. Supervisión en *I/O Monitor* y Control en SPEL+
-El accionamiento de la electroválvula de vacío se asignó al **bit `9`** de salidas digitales (`On 9` / `Off 9`). Desde la herramienta **I/O Monitor** de EPSON RC+ 7.0 se verifica en tiempo real tanto el estado lógico del bit `9` (indicador verde `1` = succión activa / blanco `0` = succión liberada) como las banderas de estado del controlador (`Ready`, `Running`, `Paused`, `Error`, `Warning` y `EStopOff`).
+### 5.2. Supervisión en *Monitor de E/S* y Control en SPEL+
+El accionamiento de la electroválvula de vacío se asignó al **bit `9`** de salidas digitales (`On 9` / `Off 9`, identificado como `DO_09`). Desde la herramienta **Monitor de E/S** de EPSON RC+ 7.0 se verifica en tiempo real tanto el estado lógico del bit `9` (indicador verde `1` = succión activa / blanco `0` = succión liberada) como las banderas de estado del controlador (`Ready`, `Running`, `Paused`, `Error`, `Warning` y `EStopOff`).
 
 En la rutina desarrollada, la salida `9` se inicializa apagada (`Off 9`) al arrancar, se energiza (`On 9`) tras descender sobre la celda de origen con una pausa de estabilización (`Wait 0.3`), y se desenergiza (`Off 9`) al alcanzar la celda destino para liberar el huevo.
+
+<p align="center">
+  <img src="archivos/D09.png" alt="Monitor de E/S con salida DO_09 activa en EPSON RC+ 7.0" width="480">
+</p>
 
 ---
 
@@ -301,5 +327,5 @@ Fend
 
 ## 7. Anexos y Evidencia Multimedia
 
-- **Archivos del proyecto:** Adjuntos en la carpeta [`archivos/`](archivos/) de este repositorio ([`caballos.txt`](archivos/caballos.txt) y evidencias fotográficas de la estación en LabSIR).
+- **Archivos del proyecto:** Adjuntos en la carpeta [`archivos/`](archivos/) de este repositorio ([`caballos.txt`](archivos/caballos.txt), evidencias fotográficas de la estación física y capturas del entorno EPSON RC+ 7.0).
 - **Video de simulación e implementación física:** `[Insertar aquí enlace del video con la intro oficial de LabSIR]`
