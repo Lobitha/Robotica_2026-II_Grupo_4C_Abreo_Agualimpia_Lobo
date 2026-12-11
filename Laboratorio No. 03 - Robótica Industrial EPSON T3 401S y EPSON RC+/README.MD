@@ -136,7 +136,7 @@ Para manipular los huevos sin fracturar la cáscara y compensar tolerancias vert
       <img src="archivos/celda_epson_cubeta.jpeg" alt="Celda EPSON T3-401S y cubeta" height="380">
     </td>
     <td align="center" width="50%">
-      <img src="archivos/sistema_neumatico_control.jpeg" alt="Sistema neumático y electroválvulas" height="380">
+      <img src="archivos/sistema_neumatico_control.jpeg" alt="Sistema neumático y electroválvulas" height="500">
     </td>
   </tr>
 </table>
