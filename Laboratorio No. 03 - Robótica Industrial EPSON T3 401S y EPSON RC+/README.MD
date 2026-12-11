@@ -1,7 +1,7 @@
 # Práctica de Laboratorio No. 03: Programación y Control de Manipulador SCARA EPSON T3-401S
 
 - **Asignatura:** Robótica Industrial (2026-II)
-- **Ubicación:** Laboratorio de Sistemas Inteligentes Robotizados (LabSIR — Universidad Nacional de Colombia)
+- **Ubicación:** Sala CAM edificio 407 posgrado de materiales y Procesos de Manufactura.
 - **Equipo de Trabajo:** Grupo 4C
 - **Integrantes:**
   - Sharon M. Lobo V.
